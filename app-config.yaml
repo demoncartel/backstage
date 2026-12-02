@@ -285,3 +285,16 @@ repoHealth:
   nuget:
     # Look up the latest stable version of each package on nuget.org.
     checkOutdated: true
+
+# Cyclomatic complexity (plugins/complexity-backend). Stores the complexity
+# reports that pipelines push (POST /api/complexity/reports) or that this
+# backend reads from the demoncartel.io/complexity-source annotation URL, and
+# serves the history to the entity card. It never runs customer code.
+# See docs/cyclomatic-complexity.md, including the token a pipeline needs.
+complexity:
+  schedule:
+    frequency: { hours: 6 }
+    timeout: { minutes: 10 }
+    initialDelay: { minutes: 2 }
+  # Snapshots kept per component, newest first.
+  retention: 90

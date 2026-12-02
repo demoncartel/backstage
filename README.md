@@ -140,6 +140,13 @@ The **Repo Health** page (sidebar) and the **Repo health** card on each componen
 collected from each component's GitHub repo every 6 hours. Plain parsing and free public data only,
 no AI. See [docs/repo-health.md](docs/repo-health.md).
 
+## Cyclomatic complexity card
+
+The **Cyclomatic complexity** card on each component's overview shows max and median method
+complexity, methods over 10 and 20, the top hotspots and a trend. A pipeline measures with the free
+built-in .NET analyzer CA1502 and pushes a small JSON report; Backstage never runs customer code. See
+[docs/cyclomatic-complexity.md](docs/cyclomatic-complexity.md).
+
 ## Useful commands
 
 | Command                  | What it does                                                                                        |

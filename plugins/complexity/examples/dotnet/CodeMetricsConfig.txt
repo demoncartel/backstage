@@ -1,0 +1,2 @@
+# Report every method with a cyclomatic complexity above 1.
+CA1502: 1

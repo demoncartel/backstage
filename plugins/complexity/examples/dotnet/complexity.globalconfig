@@ -1,0 +1,4 @@
+is_global = true
+
+# Turn CA1502 on (it is off by default) so it lands in the SARIF output.
+dotnet_diagnostic.CA1502.severity = warning

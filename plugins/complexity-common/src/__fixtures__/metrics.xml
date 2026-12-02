@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CodeMetricsReport Version="1.0">
+  <Targets>
+    <Target Name="Shop.Orders.csproj">
+      <Assembly Name="Shop.Orders, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+        <Metrics>
+          <Metric Name="MaintainabilityIndex" Value="78" />
+          <Metric Name="CyclomaticComplexity" Value="61" />
+        </Metrics>
+        <Namespaces>
+          <Namespace Name="Shop.Orders">
+            <Metrics>
+              <Metric Name="CyclomaticComplexity" Value="61" />
+            </Metrics>
+            <Types>
+              <NamedType Name="OrderService">
+                <Metrics>
+                  <Metric Name="CyclomaticComplexity" Value="61" />
+                </Metrics>
+                <Members>
+                  <Method Name="OrderService.OrderService()" File="C:\agent\_work\1\s\src\Shop.Orders\OrderService.cs" Line="5">
+                    <Metrics>
+                      <Metric Name="MaintainabilityIndex" Value="100" />
+                      <Metric Name="CyclomaticComplexity" Value="1" />
+                    </Metrics>
+                  </Method>
+                  <Method Name="Result&lt;Order&gt; OrderService.Place(int id)" File="C:\agent\_work\1\s\src\Shop.Orders\OrderService.cs" Line="12">
+                    <Metrics>
+                      <Metric Name="MaintainabilityIndex" Value="52" />
+                      <Metric Name="CyclomaticComplexity" Value="24" />
+                    </Metrics>
+                  </Method>
+                  <Method Name="void OrderService.Cancel(int id)" File="C:\agent\_work\1\s\src\Shop.Orders\OrderService.cs" Line="80">
+                    <Metrics>
+                      <Metric Name="CyclomaticComplexity" Value="12" />
+                    </Metrics>
+                  </Method>
+                  <Method Name="int OrderService.Count()" File="C:\agent\_work\1\s\src\Shop.Orders\OrderService.cs" Line="99">
+                    <Metrics>
+                      <Metric Name="CyclomaticComplexity" Value="2" />
+                    </Metrics>
+                  </Method>
+                  <Method Name="string OrderService.Describe()" File="C:\agent\_work\1\s\src\Shop.Orders\OrderService.cs" Line="110">
+                    <Metrics>
+                      <Metric Name="CyclomaticComplexity" Value="1" />
+                    </Metrics>
+                  </Method>
+                  <Method Name="void Generated.Thing()" File="C:\agent\_work\1\s\src\Shop.Orders\obj\Debug\net10.0\Generated.cs" Line="1">
+                    <Metrics>
+                      <Metric Name="CyclomaticComplexity" Value="40" />
+                    </Metrics>
+                  </Method>
+                </Members>
+              </NamedType>
+            </Types>
+          </Namespace>
+        </Namespaces>
+      </Assembly>
+    </Target>
+  </Targets>
+</CodeMetricsReport>

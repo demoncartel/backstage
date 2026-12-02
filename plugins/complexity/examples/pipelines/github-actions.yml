@@ -1,0 +1,59 @@
+# .github/workflows/complexity.yml
+#
+# Measures cyclomatic complexity with the free built-in .NET analyzer CA1502
+# and publishes a small JSON summary to Backstage. Nothing is sent but method
+# names, file paths and numbers. Needs two repository settings:
+#   secrets.COMPLEXITY_PUSH_TOKEN  the static token from Backstage's
+#                                  backend.auth.externalAccess config
+#   vars.BACKSTAGE_URL             for example https://backstage.example.com
+name: complexity
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  complexity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # Clean build, so every project is compiled and writes its SARIF file.
+      - name: Measure
+        run: dotnet build MySolution.sln -c Release --no-incremental -p:ComplexityReport=true
+
+      - name: Convert to a complexity report
+        env:
+          NODE_NO_WARNINGS: '1'
+        run: >
+          node tools/complexity/bin/complexity-convert.mjs
+          --out complexity-push.json
+          --root "$GITHUB_WORKSPACE"
+          --commit "$GITHUB_SHA"
+          --branch "$GITHUB_REF_NAME"
+          --tool-version "$(dotnet --version)"
+          --entity-ref component:default/my-service
+          $(find . -name '*.complexity.sarif' -not -path './node_modules/*')
+
+      - name: Publish to Backstage
+        env:
+          COMPLEXITY_PUSH_TOKEN: ${{ secrets.COMPLEXITY_PUSH_TOKEN }}
+          BACKSTAGE_URL: ${{ vars.BACKSTAGE_URL }}
+        run: >
+          curl --fail-with-body --silent --show-error
+          -X POST "$BACKSTAGE_URL/api/complexity/reports"
+          -H "Authorization: Bearer $COMPLEXITY_PUSH_TOKEN"
+          -H "Content-Type: application/json"
+          --data @complexity-push.json

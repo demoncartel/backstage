@@ -86,4 +86,9 @@ backend.add(import('@backstage/plugin-mcp-actions-backend'));
 // packages for each Component's repo, on a schedule. See docs/repo-health.md.
 backend.add(import('@internal/backstage-plugin-repo-health-backend'));
 
+// cyclomatic complexity: stores reports pushed by pipelines (or read from the
+// demoncartel.io/complexity-source annotation URL) and serves the history for
+// the entity card. See docs/cyclomatic-complexity.md.
+backend.add(import('@internal/backstage-plugin-complexity-backend'));
+
 backend.start();
