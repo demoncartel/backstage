@@ -3,5 +3,7 @@ nav:
   - Home: index.md
   - Runbook: runbook.md
   - Repo health scanner: repo-health.md
+  - Cyclomatic complexity: cyclomatic-complexity.md
+  - 'ADR 0001: Complexity card': adr/0001-cyclomatic-complexity-card.md
 plugins:
   - techdocs-core

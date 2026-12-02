@@ -1,0 +1,50 @@
+# azure-pipelines.yml (or a template included from it)
+#
+# Measures cyclomatic complexity with the free built-in .NET analyzer CA1502
+# and publishes a small JSON summary to Backstage. Needs two pipeline
+# variables, kept in a variable group: BACKSTAGE_URL, and COMPLEXITY_PUSH_TOKEN
+# marked secret (the static token from Backstage's backend.auth.externalAccess).
+trigger:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: UseDotNet@2
+    inputs:
+      packageType: sdk
+      version: 10.0.x
+
+  - task: NodeTool@0
+    inputs:
+      versionSpec: 24.x
+
+  # Clean build, so every project is compiled and writes its SARIF file.
+  - script: dotnet build MySolution.sln -c Release --no-incremental -p:ComplexityReport=true
+    displayName: Measure
+
+  - script: >
+      node tools/complexity/bin/complexity-convert.mjs
+      --out complexity-push.json
+      --root "$(Build.SourcesDirectory)"
+      --commit "$(Build.SourceVersion)"
+      --branch "$(Build.SourceBranchName)"
+      --tool-version "$(dotnet --version)"
+      --entity-ref component:default/my-service
+      $(find . -name '*.complexity.sarif')
+    displayName: Convert to a complexity report
+    env:
+      NODE_NO_WARNINGS: '1'
+
+  - script: >
+      curl --fail-with-body --silent --show-error
+      -X POST "$BACKSTAGE_URL/api/complexity/reports"
+      -H "Authorization: Bearer $COMPLEXITY_PUSH_TOKEN"
+      -H "Content-Type: application/json"
+      --data @complexity-push.json
+    displayName: Publish to Backstage
+    env:
+      BACKSTAGE_URL: $(BACKSTAGE_URL)
+      COMPLEXITY_PUSH_TOKEN: $(COMPLEXITY_PUSH_TOKEN)

@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    Cyclomatic complexity report. Does nothing unless the build is run with
+    -p:ComplexityReport=true, so day-to-day builds are unchanged.
+
+    Needs only the .NET SDK. CA1502 is a built-in analyzer (MIT) and
+    CodeMetricsConfig.txt sets its threshold to 1, so every method with a
+    complexity above 1 is written to a SARIF file in the project's obj folder.
+  -->
+  <PropertyGroup Condition="'$(ComplexityReport)' == 'true'">
+    <ErrorLog>$(MSBuildProjectDirectory)/obj/$(MSBuildProjectName).complexity.sarif,version=2.1</ErrorLog>
+    <!-- CA1502 warns on purpose here; do not fail a build that treats warnings as errors. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ComplexityReport)' == 'true'">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)tools/complexity/CodeMetricsConfig.txt" Link="CodeMetricsConfig.txt" />
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)tools/complexity/complexity.globalconfig" />
+  </ItemGroup>
+</Project>
