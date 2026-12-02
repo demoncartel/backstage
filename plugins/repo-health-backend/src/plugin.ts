@@ -8,6 +8,10 @@ import { ScmIntegrations } from '@backstage/integration';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { NugetClient } from './advisories/nuget';
 import { OsvClient } from './advisories/osv';
+import {
+  createComplexityCollector,
+  DEFAULT_COMPLEXITY_OPTIONS,
+} from './collectors/complexity';
 import { createDotnetCollector } from './collectors/dotnet';
 import { createNodeCollector } from './collectors/node';
 import { createNugetCollector } from './collectors/nuget';
@@ -74,6 +78,7 @@ export const repoHealthPlugin = createBackendPlugin({
             )
           : DEFAULT_SCHEDULE;
         const kinds = cfg?.getOptionalStringArray('kinds') ?? ['Component'];
+        const complexity = cfg?.getOptionalConfig('complexity');
 
         const store = await ReportStore.create(await database.getClient(), {
           skipMigrations: database.migrations?.skip,
@@ -92,6 +97,21 @@ export const repoHealthPlugin = createBackendPlugin({
             schedule: new NodeReleaseSchedule({ fetch }),
             eolSoonDays,
           }),
+          ...(complexity?.getOptionalBoolean('enabled') === false
+            ? []
+            : [
+                createComplexityCollector({
+                  includeTests:
+                    complexity?.getOptionalBoolean('includeTests') ?? false,
+                  maxArchiveBytes:
+                    (complexity?.getOptionalNumber('maxArchiveMb') ?? 50) *
+                    1024 *
+                    1024,
+                  maxFiles:
+                    complexity?.getOptionalNumber('maxFiles') ??
+                    DEFAULT_COMPLEXITY_OPTIONS.maxFiles,
+                }),
+              ]),
           ...extraCollectors,
         ];
 

@@ -10,6 +10,17 @@ export interface RepoFiles {
   truncated: boolean;
   /** File contents, or undefined if it does not exist. */
   read(path: string): Promise<string | undefined>;
+  /**
+   * Reads every in-scope file accepted by `select` in one download (the
+   * repository archive), without using the per-file read budget. Optional:
+   * sources that cannot do this leave it out.
+   */
+  readAll?(
+    select: (path: string, size: number) => boolean,
+    limits: { maxBytes: number; maxFiles: number },
+  ): Promise<{ files: Map<string, string>; truncated: boolean }>;
+  /** Web URL of a file (and line) in the repository, when known. */
+  blobUrl?(path: string, line?: number): string;
 }
 
 export interface RepoCollectorContext {

@@ -19,5 +19,16 @@ export interface Config {
       /** Look up latest stable versions on nuget.org. Default true. */
       checkOutdated?: boolean;
     };
+    /** Cyclomatic complexity of C# and TypeScript/JavaScript source. */
+    complexity?: {
+      /** Default true. */
+      enabled?: boolean;
+      /** Include test projects and test files. Default false. */
+      includeTests?: boolean;
+      /** Largest repository archive (compressed) to download. Default 50. */
+      maxArchiveMb?: number;
+      /** Most source files analysed per component. Default 5000. */
+      maxFiles?: number;
+    };
   };
 }

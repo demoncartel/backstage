@@ -150,6 +150,75 @@ export type PackageFacts = {
   unchecked: number;
 };
 
+/** @public */
+export type ComplexityLanguage = 'C#' | 'TypeScript' | 'JavaScript';
+
+/**
+ * One function (method, constructor, accessor, lambda assigned to a name...)
+ * with its cyclomatic complexity.
+ *
+ * @public
+ */
+export type ComplexityHotspot = {
+  /** Repo-relative file path. */
+  file: string;
+  /** Function name, qualified with the enclosing type when there is one. */
+  name: string;
+  line: number;
+  complexity: number;
+  /** Link to the line in the repository, when known. */
+  url?: string;
+};
+
+/**
+ * Functions per SEI cyclomatic complexity risk band: 1-10 simple, 11-20
+ * moderate, 21-50 complex, over 50 untestable.
+ *
+ * @public
+ */
+export type ComplexityBands = {
+  simple: number;
+  moderate: number;
+  complex: number;
+  untestable: number;
+};
+
+/**
+ * McCabe cyclomatic complexity of the repository's own source code (tests
+ * and generated code excluded by default).
+ *
+ * @public
+ */
+export type ComplexityFacts = {
+  languages: {
+    language: ComplexityLanguage;
+    files: number;
+    functions: number;
+  }[];
+  files: number;
+  functions: number;
+  /** Sum of every function's complexity. */
+  total: number;
+  /** Mean complexity per function, one decimal place. The headline score. */
+  average: number;
+  max: number;
+  bands: ComplexityBands;
+  /** The most complex functions, worst first. */
+  hotspots: ComplexityHotspot[];
+  /** True when test code was excluded. */
+  testsExcluded: boolean;
+  /** True when size limits stopped the analysis before every file was read. */
+  partial: boolean;
+};
+
+/** SEI risk band for one function's complexity. @public */
+export function complexityBand(complexity: number): keyof ComplexityBands {
+  if (complexity > 50) return 'untestable';
+  if (complexity > 20) return 'complex';
+  if (complexity > 10) return 'moderate';
+  return 'simple';
+}
+
 /**
  * Everything the scanner knows about one catalog entity's repository.
  *
@@ -173,6 +242,7 @@ export type RepoHealthReport = {
   dotnet?: DotnetFacts;
   node?: NodeFacts;
   packages?: PackageFacts;
+  complexity?: ComplexityFacts;
   /** Non-fatal problems (rate limits, unreadable files, API errors). */
   warnings: string[];
   /** Set when the scan failed entirely. */
@@ -203,6 +273,12 @@ export type RepoHealthSummary = {
   vulnHigh: number;
   vulnOther: number;
   outdatedMajor: number;
+  /** Mean cyclomatic complexity per function. */
+  complexityAverage?: number;
+  /** Highest cyclomatic complexity of any function. */
+  complexityMax?: number;
+  /** Functions with cyclomatic complexity over 10. */
+  complexityOver10?: number;
   error?: string;
   skipped?: string;
 };
@@ -233,6 +309,7 @@ export function worstStatus(
 /** @public */
 export function summarizeReport(report: RepoHealthReport): RepoHealthSummary {
   const c = report.packages?.counts;
+  const cx = report.complexity;
   return {
     entityRef: report.entityRef,
     title: report.title,
@@ -250,6 +327,11 @@ export function summarizeReport(report: RepoHealthReport): RepoHealthSummary {
     vulnHigh: c?.high ?? 0,
     vulnOther: (c?.moderate ?? 0) + (c?.low ?? 0),
     outdatedMajor: report.packages?.outdatedMajor ?? 0,
+    complexityAverage: cx?.functions ? cx.average : undefined,
+    complexityMax: cx?.functions ? cx.max : undefined,
+    complexityOver10: cx?.functions
+      ? cx.bands.moderate + cx.bands.complex + cx.bands.untestable
+      : undefined,
     error: report.error,
     skipped: report.skipped,
   };

@@ -20,7 +20,12 @@ import {
   SUPPORT_STATUS_RANK,
 } from '@internal/backstage-plugin-repo-health-common';
 import { repoHealthApiRef } from '../api';
-import { SeverityChip, STATUS_LABEL, StatusChip } from './StatusChip';
+import {
+  ComplexityChip,
+  SeverityChip,
+  STATUS_LABEL,
+  StatusChip,
+} from './StatusChip';
 import { relativeTime } from './time';
 import { useAsyncValue } from './useAsyncValue';
 
@@ -129,6 +134,29 @@ const columns: TableColumn<Row>[] = [
   },
   { title: '2+ majors behind', field: 'outdatedMajor', type: 'numeric' },
   {
+    title: 'Avg complexity',
+    field: 'complexityAverage',
+    type: 'numeric',
+    render: r => r.complexityAverage ?? '–',
+  },
+  {
+    title: 'Max complexity',
+    field: 'complexityMax',
+    type: 'numeric',
+    render: r =>
+      r.complexityMax === undefined ? (
+        '–'
+      ) : (
+        <ComplexityChip complexity={r.complexityMax} />
+      ),
+  },
+  {
+    title: 'Functions > 10',
+    field: 'complexityOver10',
+    type: 'numeric',
+    render: r => r.complexityOver10 ?? '–',
+  },
+  {
     title: 'Last scanned',
     field: 'scannedAt',
     render: r => (
@@ -158,13 +186,15 @@ export function RepoHealthPage() {
     <Page themeId="tool">
       <Header
         title="Repo Health"
-        subtitle=".NET versions, support status and vulnerable packages across the catalog"
+        subtitle=".NET versions, support status, vulnerable packages and code complexity across the catalog"
       />
       <Content>
         <ContentHeader title="">
           <SupportButton>
             Scheduled scan of each component's GitHub repo. Status comes from
             Microsoft's .NET release metadata, vulnerabilities from OSV.dev.
+            Complexity is McCabe cyclomatic complexity per function (tests and
+            generated code excluded).
           </SupportButton>
         </ContentHeader>
         {error ? (

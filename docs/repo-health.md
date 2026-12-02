@@ -25,10 +25,49 @@ services. The scan runs in the backend and stores its results; the UI only displ
 | Vulnerabilities         | [OSV.dev](https://osv.dev) batch API, ecosystem NuGet (GitHub Advisory Database data)                                                                                              | Severity, GHSA/CVE ids, first fixed version, link to the advisory                                                                                                                 |
 | Outdated packages       | nuget.org flat-container API                                                                                                                                                       | Latest stable version; packages 2+ majors behind are counted                                                                                                                      |
 | Node.js version (bonus) | `package.json` `engines.node`, `.nvmrc`, `.node-version`, `node:<n>` images                                                                                                        | Status from the official [Node.js release schedule](https://github.com/nodejs/Release)                                                                                            |
+| Cyclomatic complexity   | `*.cs`, `*.ts`, `*.tsx`, `*.js`, `*.jsx`, `*.mjs`, `*.cjs` (tests and generated code excluded)                                                                                     | McCabe complexity per function, from one archive download per repo. See [Cyclomatic complexity](#cyclomatic-complexity)                                                           |
 
 Without a `packages.lock.json`, only **direct** references are checked: transitive packages (for
 example the JWT libraries pulled in by `Microsoft.AspNetCore.Authentication.JwtBearer`) need a lock
 file. The card says so when that applies.
+
+### Cyclomatic complexity
+
+Each function, method, constructor, property accessor, local function and named arrow function
+starts at **1** and gains **1** for every decision point:
+
+| Counted                                                                 | Not counted                                   |
+| ----------------------------------------------------------------------- | --------------------------------------------- |
+| `if` (including `else if`), `for`, `foreach`, `while`, `case`, `catch`  | `else`, `default`, `do`, `try`, `finally`     |
+| `&&`, `\|\|`, `??` and `&&=`, `\|\|=`, `??=`, the ternary `? :`         | `?.` (null-conditional), `!`, nullable `int?` |
+| C# `when` filters, each C# switch-expression arm except the `_` discard | code inside string interpolation holes        |
+
+Lambdas and anonymous functions count towards the function they are written in (`items.Where(x =>
+x.A && x.B)` adds 1 to the enclosing method). Decision points outside any function (C# top-level
+statements in `Program.cs`, module-level JS) are grouped as `(top level)`.
+
+The report shows:
+
+- **Average per function**, the headline score, and the **maximum**.
+- Functions per [SEI risk band](https://en.wikipedia.org/wiki/Cyclomatic_complexity): 1–10 simple,
+  11–20 moderate, 21–50 complex, over 50 untestable. The card shows chips for the last three
+  bands, and the estate page has **Avg complexity**, **Max complexity** and **Functions > 10**
+  columns.
+- The 10 most complex functions (the card lists the ones over 10, linked to the line on GitHub).
+
+It is a token-based analysis in the style of [lizard](https://github.com/terryyin/lizard), with no
+compiler and no dependencies, so results match compiler-based tools closely on ordinary code but are
+an approximation: unusual formatting, and apostrophes in JSX text, can throw it off for a function.
+
+Test code is left out by default: `*.test.*`, `*.spec.*`, `*Tests.cs`, and folders such as `test/`,
+`tests/`, `__tests__/`, `*.Tests/`, `*.UnitTests/`, `*.IntegrationTests/`. So is generated code:
+`*.g.cs`, `*.Designer.cs`, EF Core `Migrations/*.cs`, `*.d.ts`, `*.min.js`, `generated/`, and any
+source file over 512 KB.
+
+The source is read from the repository archive (`GET /repos/{owner}/{repo}/tarball/{ref}`, one request
+per repo, streamed so only the source files are kept in memory). This does not count towards
+`maxFilesPerRepo`. Repos whose archive is over `complexity.maxArchiveMb` are skipped with a warning
+on the card.
 
 ### Which repo belongs to a component
 
@@ -62,12 +101,18 @@ repoHealth:
   concurrency: 3 # repos scanned in parallel
   nuget:
     checkOutdated: true # look up latest versions on nuget.org
+  complexity:
+    enabled: true # cyclomatic complexity of C# and TS/JS source
+    includeTests: false # also measure test projects and test files
+    maxArchiveMb: 50 # largest repo archive (compressed) to download
+    maxFiles: 5000 # source files analysed per component
 ```
 
 GitHub access uses `integrations.github` (the same `GITHUB_TOKEN` as catalog discovery, or a GitHub
 App). It only needs read access to repo contents.
 
-Outbound HTTPS is needed to `api.github.com`, `dotnetcli.blob.core.windows.net`, `api.osv.dev`,
+Outbound HTTPS is needed to `api.github.com`, `codeload.github.com` (repository archives for
+complexity), `dotnetcli.blob.core.windows.net`, `api.osv.dev`,
 `api.nuget.org` and `raw.githubusercontent.com` (Node.js schedule).
 
 ## API

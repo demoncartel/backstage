@@ -285,3 +285,9 @@ repoHealth:
   nuget:
     # Look up the latest stable version of each package on nuget.org.
     checkOutdated: true
+  complexity:
+    # McCabe cyclomatic complexity of C# and TypeScript/JavaScript source.
+    # Downloads each repo's archive once per scan (codeload.github.com).
+    enabled: true
+    includeTests: false
+    maxArchiveMb: 50

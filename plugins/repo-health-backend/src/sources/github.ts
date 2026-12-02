@@ -4,7 +4,10 @@ import {
   ScmIntegrations,
 } from '@backstage/integration';
 import type { Entity } from '@backstage/catalog-model';
+import { Readable } from 'stream';
+import type { ReadableStream as WebReadableStream } from 'stream/web';
 import type { RepoFiles } from '../collectors/types';
+import { ArchiveTooLargeError, extractTarGz } from './tar';
 
 export const PROJECT_SLUG_ANNOTATION = 'github.com/project-slug';
 export const SOURCE_LOCATION_ANNOTATION = 'backstage.io/source-location';
@@ -198,6 +201,66 @@ export class GithubRepoReader {
       }
       return cache.get(path)!;
     };
-    return { ref, paths, truncated: Boolean(tree.truncated), read };
+    const blobUrl = (path: string, line?: number) =>
+      `${repoUrl}/blob/${resolvedRef
+        .split('/')
+        .map(encodeURIComponent)
+        .join('/')}/${path.split('/').map(encodeURIComponent).join('/')}${
+        line ? `#L${line}` : ''
+      }`;
+    const readAll: NonNullable<RepoFiles['readAll']> = async (
+      select,
+      limits,
+    ) => {
+      // One request for the whole tree. GitHub redirects to codeload, and
+      // fetch drops the Authorization header on that cross-origin hop (the
+      // redirect URL carries its own short-lived token).
+      const res = await get(
+        `${repoPath}/tarball/${encodeURIComponent(resolvedRef)}`,
+      );
+      if (!res.ok || !res.body) {
+        throw new Error(
+          `GitHub archive ${loc.owner}/${loc.repo}@${resolvedRef}: HTTP ${res.status}`,
+        );
+      }
+      const length = Number(res.headers.get('content-length'));
+      if (length > limits.maxBytes) {
+        await res.body.cancel();
+        throw new ArchiveTooLargeError(
+          `Repository archive is ${Math.round(
+            length / 1024 / 1024,
+          )} MB, over the ${Math.round(
+            limits.maxBytes / 1024 / 1024,
+          )} MB limit`,
+        );
+      }
+      const result = await extractTarGz(
+        Readable.fromWeb(res.body as WebReadableStream<Uint8Array>),
+        {
+          maxCompressedBytes: limits.maxBytes,
+          maxFiles: limits.maxFiles,
+          // Entries are "<owner>-<repo>-<sha>/<path>".
+          select: (entry, size) => {
+            const slash = entry.indexOf('/');
+            if (slash < 0) return false;
+            const rel = entry.slice(slash + 1);
+            return rel.startsWith(prefix) && select(rel, size);
+          },
+        },
+      );
+      const files = new Map<string, string>();
+      for (const [entry, text] of result.files) {
+        files.set(entry.slice(entry.indexOf('/') + 1), text);
+      }
+      return { files, truncated: result.truncated };
+    };
+    return {
+      ref,
+      paths,
+      truncated: Boolean(tree.truncated),
+      read,
+      readAll,
+      blobUrl,
+    };
   }
 }

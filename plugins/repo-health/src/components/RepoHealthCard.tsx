@@ -19,7 +19,7 @@ import Typography from '@material-ui/core/Typography';
 import RefreshIcon from '@material-ui/icons/Refresh';
 import type { RepoHealthReport } from '@internal/backstage-plugin-repo-health-common';
 import { repoHealthApiRef } from '../api';
-import { SeverityChip, StatusChip } from './StatusChip';
+import { ComplexityChip, SeverityChip, StatusChip } from './StatusChip';
 import { relativeTime } from './time';
 import { useAsyncValue } from './useAsyncValue';
 
@@ -171,6 +171,81 @@ function NodeSection({ report }: { report: RepoHealthReport }) {
   );
 }
 
+const BANDS = [
+  ['untestable', 'over 50'],
+  ['complex', '21–50'],
+  ['moderate', '11–20'],
+] as const;
+
+function ComplexitySection({ report }: { report: RepoHealthReport }) {
+  const cx = report.complexity!;
+  return (
+    <Box mb={2}>
+      <Box
+        display="flex"
+        alignItems="center"
+        flexWrap="wrap"
+        mb={1}
+        style={{ gap: 8 }}
+      >
+        <Typography variant="subtitle2">
+          Cyclomatic complexity: {cx.average} avg · {cx.max} max
+        </Typography>
+        {BANDS.map(([band, label]) =>
+          cx.bands[band] ? (
+            <ComplexityChip
+              key={band}
+              band={band}
+              label={`${cx.bands[band]} ${label}`}
+            />
+          ) : null,
+        )}
+      </Box>
+      <Typography variant="caption" color="textSecondary" display="block">
+        {cx.functions} function{cx.functions === 1 ? '' : 's'} in{' '}
+        {cx.languages
+          .map(l => `${l.files} ${l.language} file${l.files === 1 ? '' : 's'}`)
+          .join(', ')}
+        {cx.testsExcluded ? ', tests excluded' : ''}
+        {cx.partial ? ' (partial: file limit reached)' : ''}. Over 10 is worth a
+        look; over 20 is hard to test.
+      </Typography>
+      {cx.hotspots.some(h => h.complexity > 10) && (
+        <Table size="small">
+          <TableBody>
+            {cx.hotspots
+              .filter(h => h.complexity > 10)
+              .slice(0, TOP_FINDINGS)
+              .map(h => (
+                <TableRow key={`${h.file}:${h.line}:${h.name}`}>
+                  <TableCell>
+                    <ComplexityChip complexity={h.complexity} />
+                  </TableCell>
+                  <TableCell>
+                    <b>{h.name}</b>
+                    <Typography
+                      variant="caption"
+                      display="block"
+                      color="textSecondary"
+                    >
+                      {h.url ? (
+                        <Link to={h.url}>
+                          {h.file}:{h.line}
+                        </Link>
+                      ) : (
+                        `${h.file}:${h.line}`
+                      )}
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              ))}
+          </TableBody>
+        </Table>
+      )}
+    </Box>
+  );
+}
+
 /** Entity overview card. Displays stored scan results only. */
 export function RepoHealthCard() {
   const { entity } = useEntity();
@@ -231,11 +306,15 @@ export function RepoHealthCard() {
         {report.dotnet && <DotnetSection report={report} />}
         {report.packages && <PackagesSection report={report} />}
         {report.node && <NodeSection report={report} />}
-        {!report.dotnet && !report.node && !report.packages && (
-          <Typography variant="body2">
-            No .NET or Node.js projects found in this repo.
-          </Typography>
-        )}
+        {report.complexity && <ComplexitySection report={report} />}
+        {!report.dotnet &&
+          !report.node &&
+          !report.packages &&
+          !report.complexity && (
+            <Typography variant="body2">
+              No .NET or Node.js projects found in this repo.
+            </Typography>
+          )}
         {report.warnings.length > 0 && (
           <Box mt={1}>
             {report.warnings.map(w => (
